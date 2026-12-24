@@ -72,17 +72,17 @@ function draw(){
   x.fillStyle='#444';
   x.beginPath();x.moveTo(cx-rw,y);x.lineTo(cx+rw,y);x.lineTo(cx2+rw2,y2);x.lineTo(cx2-rw2,y2);x.fill();
   if(stripe){x.fillStyle='#fff';x.fillRect(cx-4*p,y2,8*p,y-y2);}
-  if(seg%3==0)tree(cx-rw-70*p,y,p*1.5);
-  if(seg%3==1)tree(cx+rw+70*p,y,p*1.5);
-  if(seg%7==0)house(cx-rw-150*p,y,p*1.3,cols[seg%5]);
-  if(seg%7==4)house(cx+rw+150*p,y,p*1.3,cols[(seg+2)%5]);
+  if(seg%3==0)tree(cx-rw-55*p,y,p*2.6);
+  if(seg%3==1)tree(cx+rw+55*p,y,p*2.6);
+  if(seg%7==0)house(cx-rw-120*p,y,p*2.2,cols[seg%5]);
+  if(seg%7==4)house(cx+rw+120*p,y,p*2.2,cols[(seg+2)%5]);
  }
- let cx=w/2+car*0.6,cy=h-170;
- x.fillStyle='#000';x.fillRect(cx-55,cy+35,22,35);x.fillRect(cx+33,cy+35,22,35);
- x.fillStyle='#e00';x.fillRect(cx-50,cy,100,55);
- x.fillStyle='#800';x.fillRect(cx-35,cy-30,70,35);
- x.fillStyle='#bdf';x.fillRect(cx-28,cy-24,56,22);
- x.fillStyle='#ff0';x.fillRect(cx-45,cy+38,18,10);x.fillRect(cx+27,cy+38,18,10);
+ let cx=w/2+car*0.6,cy=h-145;
+ x.fillStyle='#000';x.fillRect(cx-40,cy+25,16,26);x.fillRect(cx+24,cy+25,16,26);
+ x.fillStyle='#e00';x.fillRect(cx-36,cy,72,40);
+ x.fillStyle='#800';x.fillRect(cx-25,cy-22,50,26);
+ x.fillStyle='#bdf';x.fillRect(cx-20,cy-17,40,16);
+ x.fillStyle='#ff0';x.fillRect(cx-32,cy+27,13,8);x.fillRect(cx+19,cy+27,13,8);
  requestAnimationFrame(draw);
 }draw();
 </script></body></html>

@@ -15,13 +15,32 @@ body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial;user-select:n
 <script>
 let cv=document.getElementById('c'),x=cv.getContext('2d');
 function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
-let speed=0,car=0,off=0,k={};
+let speed=0,car=0,off=0,k={},ac,osc,gain;
+function sound(){
+ if(ac){ac.resume();return}
+ ac=new (window.AudioContext||window.webkitAudioContext)();
+ osc=ac.createOscillator();gain=ac.createGain();
+ osc.type='sawtooth';osc.frequency.value=60;gain.gain.value=0;
+ osc.connect(gain);gain.connect(ac.destination);osc.start();
+}
 ['left','right','brake','gas'].forEach(id=>{
  let b=document.getElementById(id);
- b.addEventListener('touchstart',e=>{e.preventDefault();k[id]=1},{passive:false});
+ b.addEventListener('touchstart',e=>{e.preventDefault();k[id]=1;sound()},{passive:false});
  b.addEventListener('touchend',e=>{e.preventDefault();k[id]=0},{passive:false});
- b.addEventListener('mousedown',()=>k[id]=1);b.addEventListener('mouseup',()=>k[id]=0);
+ b.addEventListener('mousedown',()=>{k[id]=1;sound()});b.addEventListener('mouseup',()=>k[id]=0);
 });
+function tree(px,py,s){
+ x.fillStyle='#743';x.fillRect(px-3*s,py-25*s,6*s,25*s);
+ x.fillStyle='#171';x.beginPath();x.arc(px,py-42*s,24*s,0,7);x.fill();
+ x.beginPath();x.arc(px-16*s,py-28*s,16*s,0,7);x.fill();
+ x.beginPath();x.arc(px+16*s,py-28*s,16*s,0,7);x.fill();
+}
+function house(px,py,s,col){
+ x.fillStyle=col;x.fillRect(px-30*s,py-38*s,60*s,38*s);
+ x.fillStyle='#a33';x.beginPath();x.moveTo(px-36*s,py-38*s);x.lineTo(px,py-62*s);x.lineTo(px+36*s,py-38*s);x.fill();
+ x.fillStyle='#654';x.fillRect(px-7*s,py-24*s,14*s,24*s);
+ x.fillStyle='#ff9';x.fillRect(px-24*s,py-30*s,12*s,12*s);x.fillRect(px+12*s,py-30*s,12*s,12*s);
+}
 function draw(){
  if(k.gas)speed=Math.min(120,speed+0.7);
  if(k.brake)speed=Math.max(0,speed-1.5);
@@ -29,22 +48,34 @@ function draw(){
  if(k.left)car-=3; if(k.right)car+=3;
  car=Math.max(-120,Math.min(120,car));
  off+=speed*0.15;
+ if(osc){osc.frequency.value=60+speed*1.8;gain.gain.value=speed>1?0.05:0;}
  document.getElementById('s').textContent=Math.round(speed);
  let w=cv.width,h=cv.height,hz=h*0.45;
  x.fillStyle='#87ceeb';x.fillRect(0,0,w,hz);
- x.fillStyle='#3a3';x.fillRect(0,hz,w,h-hz);
  x.fillStyle='#ff0';x.beginPath();x.arc(w-60,60,30,0,7);x.fill();
+ x.fillStyle='#fff';
+ for(let i=0;i<5;i++){let cx=((i*230-off*0.4)%(w+200)+w+200)%(w+200)-100,cy=45+i*22;
+  x.beginPath();x.arc(cx,cy,24,0,7);x.arc(cx+26,cy+4,18,0,7);x.arc(cx-26,cy+5,17,0,7);x.fill();}
+ x.fillStyle='#68a';
+ for(let i=0;i<6;i++){let mx=i*w/5-((off*0.2)%(w/5));
+  x.beginPath();x.moveTo(mx-90,hz);x.lineTo(mx,hz-95);x.lineTo(mx+90,hz);x.fill();}
+ x.fillStyle='#3a3';x.fillRect(0,hz,w,h-hz);
+ let cols=['#fda','#adf','#fda','#cfc','#fcf'];
  for(let i=20;i>0;i--){
   let p=i/20,p2=(i-1)/20;
   let y=hz+(h-hz)*p*p, y2=hz+(h-hz)*p2*p2;
   let rw=w*0.42*p, rw2=w*0.42*p2;
   let cx=w/2-car*p, cx2=w/2-car*p2;
-  let stripe=Math.floor(i+off*0.1)%2;
+  let seg=Math.floor(i+off*0.1),stripe=seg%2;
   x.fillStyle=stripe?'#d33':'#fff';
   x.beginPath();x.moveTo(cx-rw-12*p,y);x.lineTo(cx+rw+12*p,y);x.lineTo(cx2+rw2+12*p2,y2);x.lineTo(cx2-rw2-12*p2,y2);x.fill();
   x.fillStyle='#444';
   x.beginPath();x.moveTo(cx-rw,y);x.lineTo(cx+rw,y);x.lineTo(cx2+rw2,y2);x.lineTo(cx2-rw2,y2);x.fill();
   if(stripe){x.fillStyle='#fff';x.fillRect(cx-4*p,y2,8*p,y-y2);}
+  if(seg%3==0)tree(cx-rw-70*p,y,p*1.5);
+  if(seg%3==1)tree(cx+rw+70*p,y,p*1.5);
+  if(seg%7==0)house(cx-rw-150*p,y,p*1.3,cols[seg%5]);
+  if(seg%7==4)house(cx+rw+150*p,y,p*1.3,cols[(seg+2)%5]);
  }
  let cx=w/2+car*0.6,cy=h-170;
  x.fillStyle='#000';x.fillRect(cx-55,cy+35,22,35);x.fillRect(cx+33,cy+35,22,35);

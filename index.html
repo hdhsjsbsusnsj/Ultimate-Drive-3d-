@@ -8,20 +8,31 @@ body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial;user-select:n
 #left{left:15px;background:#555}#right{left:105px;background:#777}
 #brake{right:105px;background:#e33}#gas{right:15px;background:#2c2}
 </style></head><body>
-<div id="hud">Mera Game<br>Speed: <span id="s">0</span></div>
+<div id="hud">Mera Game<br>Speed: <span id="s">0</span><br>Score: <span id="sc">0</span></div>
 <canvas id="c"></canvas>
 <button class="btn" id="left">LEFT</button><button class="btn" id="right">RIGHT</button>
 <button class="btn" id="brake">BRAKE</button><button class="btn" id="gas">GAS</button>
 <script>
 let cv=document.getElementById('c'),x=cv.getContext('2d');
 function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
-let speed=0,car=0,off=0,k={},ac,osc,gain;
+let speed=0,car=0,off=0,score=0,k={},ac,osc,gain,tilt=0;
+let traffic=[];
+for(let i=0;i<6;i++)traffic.push({z:0.2+i*0.16,lane:[-0.55,0,0.55][i%3],col:['#06c','#fc0','#0a0','#c0c','#fff','#f60'][i]});
 function sound(){
  if(ac){ac.resume();return}
  ac=new (window.AudioContext||window.webkitAudioContext)();
  osc=ac.createOscillator();gain=ac.createGain();
  osc.type='sawtooth';osc.frequency.value=60;gain.gain.value=0;
- osc.connect(gain);gain.connect(ac.destination);osc.start();
+ let f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=500;
+ osc.connect(f);f.connect(gain);gain.connect(ac.destination);osc.start();
+}
+function crash(){
+ if(!ac)return;let o=ac.createOscillator(),g=ac.createGain();
+ o.type='square';o.frequency.setValueAtTime(160,ac.currentTime);
+ o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+0.3);
+ g.gain.setValueAtTime(0.2,ac.currentTime);
+ g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.3);
+ o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+0.3);
 }
 ['left','right','brake','gas'].forEach(id=>{
  let b=document.getElementById(id);
@@ -41,23 +52,40 @@ function house(px,py,s,col){
  x.fillStyle='#654';x.fillRect(px-7*s,py-24*s,14*s,24*s);
  x.fillStyle='#ff9';x.fillRect(px-24*s,py-30*s,12*s,12*s);x.fillRect(px+12*s,py-30*s,12*s,12*s);
 }
+function drawCar(cx,cy,s,col,mine){
+ x.fillStyle='rgba(0,0,0,0.3)';
+ x.beginPath();x.ellipse(cx,cy+52*s,48*s,10*s,0,0,7);x.fill();
+ x.fillStyle='#111';x.fillRect(cx-46*s,cy+22*s,17*s,30*s);x.fillRect(cx+29*s,cy+22*s,17*s,30*s);
+ x.fillStyle=col;x.fillRect(cx-40*s,cy,80*s,42*s);
+ x.fillStyle=col;x.fillRect(cx-28*s,cy-24*s,56*s,28*s);
+ x.fillStyle='#bdf';x.fillRect(cx-22*s,cy-19*s,44*s,17*s);
+ x.fillStyle='#f00';x.fillRect(cx-36*s,cy+27*s,16*s,8*s);x.fillRect(cx+20*s,cy+27*s,16*s,8*s);
+ x.fillStyle='#fff';x.fillRect(cx-14*s,cy+28*s,28*s,11*s);
+ x.fillStyle='#000';x.font='bold '+Math.max(6,9*s)+'px Arial';x.textAlign='center';
+ x.fillText(mine?'DL 01':'DL 07',cx,cy+37*s);
+ if(mine){x.fillStyle='#800';x.fillRect(cx-44*s,cy-6*s,88*s,7*s);}
+}
 function draw(){
  if(k.gas)speed=Math.min(120,speed+0.7);
  if(k.brake)speed=Math.max(0,speed-1.5);
  if(!k.gas)speed=Math.max(0,speed-0.2);
- if(k.left)car-=3; if(k.right)car+=3;
+ tilt=0;
+ if(k.left){car-=3;tilt=-0.06} if(k.right){car+=3;tilt=0.06}
  car=Math.max(-120,Math.min(120,car));
- off+=speed*0.15;
- if(osc){osc.frequency.value=60+speed*1.8;gain.gain.value=speed>1?0.05:0;}
+ off+=speed*0.004; score+=speed*0.02;
+ if(osc){osc.frequency.value=55+speed*1.6;gain.gain.value=0.045;}
  document.getElementById('s').textContent=Math.round(speed);
+ document.getElementById('sc').textContent=Math.floor(score);
  let w=cv.width,h=cv.height,hz=h*0.45;
- x.fillStyle='#87ceeb';x.fillRect(0,0,w,hz);
+ let sky=x.createLinearGradient(0,0,0,hz);
+ sky.addColorStop(0,'#4af');sky.addColorStop(1,'#cfefff');
+ x.fillStyle=sky;x.fillRect(0,0,w,hz);
  x.fillStyle='#ff0';x.beginPath();x.arc(w-60,60,30,0,7);x.fill();
  x.fillStyle='#fff';
- for(let i=0;i<5;i++){let cx=((i*230-off*0.4)%(w+200)+w+200)%(w+200)-100,cy=45+i*22;
+ for(let i=0;i<5;i++){let cx=((i*230-off*20)%(w+200)+w+200)%(w+200)-100,cy=45+i*22;
   x.beginPath();x.arc(cx,cy,24,0,7);x.arc(cx+26,cy+4,18,0,7);x.arc(cx-26,cy+5,17,0,7);x.fill();}
  x.fillStyle='#68a';
- for(let i=0;i<6;i++){let mx=i*w/5-((off*0.2)%(w/5));
+ for(let i=0;i<6;i++){let mx=i*w/5-((off*30)%(w/5));
   x.beginPath();x.moveTo(mx-90,hz);x.lineTo(mx,hz-95);x.lineTo(mx+90,hz);x.fill();}
  x.fillStyle='#3a3';x.fillRect(0,hz,w,h-hz);
  let cols=['#fda','#adf','#fda','#cfc','#fcf'];
@@ -66,23 +94,34 @@ function draw(){
   let y=hz+(h-hz)*p*p, y2=hz+(h-hz)*p2*p2;
   let rw=w*0.42*p, rw2=w*0.42*p2;
   let cx=w/2-car*p, cx2=w/2-car*p2;
-  let seg=Math.floor(i+off*0.1),stripe=seg%2;
+  let seg=Math.floor(off*10)-i,stripe=((seg%2)+2)%2;
   x.fillStyle=stripe?'#d33':'#fff';
   x.beginPath();x.moveTo(cx-rw-12*p,y);x.lineTo(cx+rw+12*p,y);x.lineTo(cx2+rw2+12*p2,y2);x.lineTo(cx2-rw2-12*p2,y2);x.fill();
-  x.fillStyle='#444';
+  x.fillStyle=stripe?'#484848':'#404040';
   x.beginPath();x.moveTo(cx-rw,y);x.lineTo(cx+rw,y);x.lineTo(cx2+rw2,y2);x.lineTo(cx2-rw2,y2);x.fill();
-  if(stripe){x.fillStyle='#fff';x.fillRect(cx-4*p,y2,8*p,y-y2);}
-  if(seg%3==0)tree(cx-rw-55*p,y,p*2.6);
-  if(seg%3==1)tree(cx+rw+55*p,y,p*2.6);
-  if(seg%7==0)house(cx-rw-120*p,y,p*2.2,cols[seg%5]);
-  if(seg%7==4)house(cx+rw+120*p,y,p*2.2,cols[(seg+2)%5]);
+  if(stripe){x.fillStyle='#fff';
+   x.fillRect(cx-rw*0.36-3*p,y2,6*p,y-y2);
+   x.fillRect(cx+rw*0.36-3*p,y2,6*p,y-y2);}
+  let s=((seg%21)+21)%21;
+  if(s%3==0)tree(cx-rw-55*p,y,p*2.6);
+  if(s%3==1)tree(cx+rw+55*p,y,p*2.6);
+  if(s%7==0)house(cx-rw-120*p,y,p*2.2,cols[Math.abs(seg)%5]);
+  if(s%7==4)house(cx+rw+120*p,y,p*2.2,cols[(Math.abs(seg)+2)%5]);
  }
- let cx=w/2+car*0.6,cy=h-145;
- x.fillStyle='#000';x.fillRect(cx-40,cy+25,16,26);x.fillRect(cx+24,cy+25,16,26);
- x.fillStyle='#e00';x.fillRect(cx-36,cy,72,40);
- x.fillStyle='#800';x.fillRect(cx-25,cy-22,50,26);
- x.fillStyle='#bdf';x.fillRect(cx-20,cy-17,40,16);
- x.fillStyle='#ff0';x.fillRect(cx-32,cy+27,13,8);x.fillRect(cx+19,cy+27,13,8);
+ traffic.sort((a,b)=>a.z-b.z);
+ traffic.forEach(t=>{
+  t.z-=speed*0.00012+0.0006;
+  if(t.z<0.03){
+   if(Math.abs(t.lane*160-car)<55&&speed>5){speed=0;crash();score=Math.max(0,score-50);}
+   t.z=1;t.lane=[-0.55,0,0.55][Math.floor(Math.random()*3)];
+   t.col=['#06c','#fc0','#0a0','#c0c','#fff','#f60'][Math.floor(Math.random()*6)];
+  }
+  let p=t.z,y=hz+(h-hz)*p*p,rw=w*0.42*p;
+  let cx=w/2-car*p+t.lane*rw;
+  drawCar(cx,y-50*p,Math.max(0.08,p*1.1),t.col,false);
+ });
+ x.save();x.translate(w/2+car*0.6,h-145);x.rotate(tilt);
+ drawCar(0,0,1,'#e00',true);x.restore();
  requestAnimationFrame(draw);
 }draw();
 </script></body></html>

@@ -12,15 +12,15 @@ body{margin:0;overflow:hidden;background:#0a0a18;font-family:Arial;color:#fff;us
 #fill{height:5px;background:orange;border-radius:3px;width:0}
 .icon{position:fixed;left:8px;width:42px;height:42px;border-radius:50%;border:1px solid #456;background:rgba(10,15,30,.8);font-size:19px;z-index:3}
 #horn{top:86px}#light{top:136px}#snd{top:186px;background:#1a7a3a}
-#wheel{position:fixed;left:10px;bottom:16px;width:112px;height:112px;border-radius:50%;border:6px solid #222;outline:3px solid #c00;background:rgba(0,0,0,.25);z-index:3}
+#wheel{position:fixed;left:10px;bottom:16px;width:112px;height:112px;border-radius:50%;border:6px solid #222;outline:3px solid #c00;background:rgba(0,0,0,.25);z-index:3;touch-action:none}
 #wheel:before{content:'';position:absolute;left:6px;right:6px;top:49px;height:12px;background:#222;border-radius:6px}
 #wheel:after{content:'';position:absolute;left:50px;top:49px;width:12px;height:54px;background:#222;border-radius:6px}
 #mark{position:absolute;left:48px;top:-13px;width:14px;height:22px;background:#e00;border-radius:4px;z-index:2}
-.pedal{position:fixed;bottom:16px;width:56px;border-radius:10px;border:2px solid #888;font-size:12px;
+.pedal{position:fixed;bottom:16px;width:60px;border-radius:10px;border:2px solid #888;font-size:12px;touch-action:none;
 background:repeating-linear-gradient(#9aa,#9aa 8px,#667 8px,#667 16px);color:#111;font-weight:bold;z-index:3}
-#gas{right:10px;height:140px}#brake{right:76px;height:112px}
-#nitro{position:fixed;right:82px;bottom:150px;width:50px;height:50px;border-radius:50%;border:3px solid orange;background:#532;font-size:24px;z-index:3}
-#gear{position:fixed;right:14px;bottom:168px;width:50px;height:50px;border-radius:50%;border:3px solid #48f;background:#123;color:#fff;font-size:20px;font-weight:bold;z-index:3}
+#gas{right:10px;height:150px}#brake{right:80px;height:118px}
+#nitro{position:fixed;right:86px;bottom:156px;width:50px;height:50px;border-radius:50%;border:3px solid orange;background:#532;font-size:24px;z-index:3;touch-action:none}
+#gear{position:fixed;right:14px;bottom:178px;width:50px;height:50px;border-radius:50%;border:3px solid #48f;background:#123;color:#fff;font-size:20px;font-weight:bold;z-index:3}
 #menu{position:fixed;inset:0;background:rgba(5,8,20,.55);z-index:5;display:flex;align-items:center;justify-content:center}
 #card{background:rgba(8,14,30,.92);border:1px solid #456;border-radius:22px;padding:20px;width:86%;max-width:420px;text-align:center;max-height:92%;overflow:auto}
 h1{color:#fc0;margin:4px 0;font-size:30px}
@@ -49,7 +49,7 @@ h1{color:#fc0;margin:4px 0;font-size:30px}
 <div id="gar" style="display:none"><p>Gaadi ka rang chuno:</p></div>
 <h2>🏆 Scoreboard</h2><div id="scores"></div>
 <p>Overtake cars for 100 points each. Any crash ends the run.</p>
-<p>Phone ko side me ulta karke khelo, aur bhi badhiya lagega!</p>
+<p>GAS dabaa ke rakho, steering ghumao. Phone side me ulta karke khelo!</p>
 </div></div>
 <script>
 let cv=document.getElementById('c'),x=cv.getContext('2d');
@@ -62,8 +62,8 @@ let k={},jump=0,jumps=0,ac,osc,gain,muted=false,headlight=true;
 let traffic=[],items=[];
 function spawn(){
  traffic=[];items=[];
- for(let i=0;i<5;i++)traffic.push({z:.35+i*.16,lane:[-.55,0,.55][i%3],col:['#06c','#fc0','#0a0','#ddd','#f60'][i],passed:false});
- items.push({z:.7,lane:0,type:'ramp'},{z:.5,lane:-.55,type:'box'},{z:.95,lane:.55,type:'box'});
+ for(let i=0;i<5;i++)traffic.push({z:.45+i*.15,lane:[-.55,0,.55][i%3],col:['#06c','#fc0','#0a0','#ddd','#f60'][i],passed:false,sp:35+i*6});
+ items.push({z:.8,lane:0,type:'ramp'},{z:.6,lane:-.55,type:'box'},{z:.95,lane:.55,type:'box'});
 }
 spawn();
 function showScores(){
@@ -103,25 +103,22 @@ document.getElementById('light').onclick=()=>headlight=!headlight;
 document.getElementById('snd').onclick=e=>{muted=!muted;e.target.textContent=muted?'🔇':'🔊'};
 ['gas','brake','nitro'].forEach(id=>{
  let b=document.getElementById(id);
- b.addEventListener('touchstart',e=>{e.preventDefault();k[id]=1;sound()},{passive:false});
- b.addEventListener('touchend',e=>{e.preventDefault();k[id]=0},{passive:false});
- b.addEventListener('mousedown',()=>{k[id]=1;sound()});b.addEventListener('mouseup',()=>k[id]=0);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();k[id]=1;sound();try{b.setPointerCapture(e.pointerId)}catch(_){}});
+ ['pointerup','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>k[id]=0));
 });
-let wh=document.getElementById('wheel'),drag=false;
+let wh=document.getElementById('wheel'),wheelId=null;
 function steerTo(e){
  let r=wh.getBoundingClientRect(),cx=r.left+56,cy=r.top+56;
- let t=e.touches?e.touches[0]:e;
- let a=Math.atan2(t.clientY-cy,t.clientX-cx)+Math.PI/2;
+ let a=Math.atan2(e.clientY-cy,e.clientX-cx)+Math.PI/2;
  if(a>Math.PI)a-=2*Math.PI;
  steer=Math.max(-1,Math.min(1,a/1.4));
  wh.style.transform='rotate('+(steer*80)+'deg)';
 }
-wh.addEventListener('touchstart',e=>{e.preventDefault();drag=true;steerTo(e)},{passive:false});
-addEventListener('touchmove',e=>{if(drag)steerTo(e)},{passive:true});
-addEventListener('touchend',()=>{drag=false;steer=0;wh.style.transform='rotate(0deg)'});
-wh.addEventListener('mousedown',e=>{drag=true;steerTo(e)});
-addEventListener('mousemove',e=>{if(drag)steerTo(e)});
-addEventListener('mouseup',()=>{drag=false;steer=0;wh.style.transform='rotate(0deg)'});
+wh.addEventListener('pointerdown',e=>{e.preventDefault();wheelId=e.pointerId;steerTo(e)});
+addEventListener('pointermove',e=>{if(e.pointerId===wheelId)steerTo(e)});
+['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{
+ if(e.pointerId===wheelId){wheelId=null;steer=0;wh.style.transform='rotate(0deg)'}
+}));
 function endRun(){
  play=false;beep(90,.6,.25);
  scores.push({pts:pts,cars:over,secs:secs});
@@ -156,9 +153,9 @@ function draw(){
  let w=cv.width,h=cv.height,hz=h*.40;
  if(play){
   let max=k.nitro?190:140;
-  if(k.gas)speed=Math.min(max,speed+(k.nitro?1.4:.7));
+  if(k.gas)speed=Math.min(max,speed+(k.nitro?1.5:.9));
   if(k.brake)speed=Math.max(0,speed-1.8);
-  if(!k.gas)speed=Math.max(0,speed-.25);
+  if(!k.gas)speed=Math.max(0,speed-.2);
   car+=steer*speed*.04;car=Math.max(-140,Math.min(140,car));
   off+=speed*.004;secs=Math.floor((Date.now()-t0)/1000);
   if(jump>0)jump=Math.max(0,jump-.018);
@@ -190,8 +187,8 @@ function draw(){
    x.fillRect(cx-rw*.36-3*p,y2,6*p,y-y2);
    x.fillRect(cx+rw*.05-3*p,y2,6*p,y-y2);}
   let s=((seg%21)+21)%21;
-  if(s%4==0)building(cx-rw-78*p,y,58*p,190*p,Math.abs(seg));
-  if(s%4==2)building(cx+rw+20*p,y,58*p,190*p,Math.abs(seg)+9);
+  if(s%4==0)building(cx-rw-78*p,y,58*p,180*p,Math.abs(seg));
+  if(s%4==2)building(cx+rw+20*p,y,58*p,180*p,Math.abs(seg)+9);
   if(s%5==0){x.fillStyle='#555';x.fillRect(cx-rw-8*p,y-62*p,3*p,62*p);
    x.fillStyle='#ffe9a8';x.beginPath();x.arc(cx-rw-6*p,y-64*p,4*p+1,0,7);x.fill();}
  }
@@ -203,18 +200,24 @@ function draw(){
  let all=[...traffic.map(t=>({kind:'car',ref:t})),...items.map(t=>({kind:t.type,ref:t}))];
  all.sort((a,b)=>a.ref.z-b.ref.z);
  all.forEach(t=>{
-  if(play)t.ref.z-=speed*.00010+.00035;
+  let old=t.ref.z;
+  if(play){
+   if(t.kind=='car')t.ref.z-=(speed-t.ref.sp)*.000012;
+   else t.ref.z-=speed*.000011;
+  }
   let p=t.ref.z;
-  if(p<.04){
+  if(p>1.05){t.ref.z=1;t.ref.passed=false;return}
+  if(old>=.06&&p<.06&&play){
    let hit=Math.abs(t.ref.lane*160-car)<55;
-   if(t.kind=='car'&&play){
-    if(hit&&jump==0){endRun()}
-    else if(!t.ref.passed){t.ref.passed=true;over++;pts+=100;coins+=5;beep(880,.15,.1)}
+   if(t.kind=='car'){
+    if(hit&&jump==0&&speed>20){endRun()}
+    else if(!hit){over++;pts+=100;coins+=5;beep(880,.15,.1)}
    }
    if(t.kind=='ramp'&&hit&&speed>30&&jump==0){jump=1;jumps++;pts+=50;beep(520,.3,.12)}
    if(t.kind=='box'&&hit){coins+=25;pts+=25;beep(1180,.25,.12)}
-   t.ref.z=1;t.ref.passed=false;
-   t.ref.lane=[-.55,0,.55][Math.floor(Math.random()*3)];
+  }
+  if(p<.03){
+   t.ref.z=1;t.ref.lane=[-.55,0,.55][Math.floor(Math.random()*3)];
    return;
   }
   let y=hz+(h-hz)*p*p,rw=w*.40*p,cx=w/2-car*p+t.ref.lane*rw;
